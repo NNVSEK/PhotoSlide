@@ -9,3 +9,5 @@
 !/update.sh
 !/photoslide.service
 !/docs/
+!/tests/
+!/.github/

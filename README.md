@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/NNVSEK/PhotoSlide/actions/workflows/ci.yml"><img src="https://github.com/NNVSEK/PhotoSlide/actions/workflows/ci.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-orange" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20Linux-555" alt="Windows | Linux">
@@ -266,6 +267,13 @@ data/           not in git: database, photo library, cache, certificates, config
 ## Contributing
 
 Bug reports and ideas are welcome: please open an [issue](https://github.com/NNVSEK/PhotoSlide/issues). For security problems, use [private reporting](SECURITY.md) instead of a public issue.
+
+Every push and pull request runs automatic checks on Linux and Windows: tests, a start-up test and a security scan. To run the tests yourself:
+```bash
+pip install -r requirements.txt pytest httpx
+python -m pytest tests        # unit, API and updater tests
+python tests/smoke.py         # starts the app and checks both consoles
+```
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 

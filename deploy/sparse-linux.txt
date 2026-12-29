@@ -9,3 +9,5 @@
 !/update.ps1
 !/tools/
 !/docs/
+!/tests/
+!/.github/
