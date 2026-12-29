@@ -8,3 +8,4 @@
 !/start.sh
 !/update.sh
 !/photoslide.service
+!/docs/

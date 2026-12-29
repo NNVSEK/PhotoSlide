@@ -8,3 +8,4 @@
 !/start.ps1
 !/update.ps1
 !/tools/
+!/docs/
