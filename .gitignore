@@ -1,0 +1,22 @@
+# runtime data: photos, database, encryption key, TLS cert - never commit
+data/
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.log
+.DS_Store
+Thumbs.db
+
+# design drafts / source images kept locally (the app uses static/brand/)
+Gemini_Generated_Image_*
+
+# sample media for testing on your PC (upload it through the console; never pushed)
+test-media/
+
+# private development notes, scripts and history - kept on the development PC, never published
+private/
+push.ps1

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Slide Admin</title>
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/shared/uploader.css">
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<div id="splash"><img src="/brand/logo-full.png" alt="Photo Slide"></div>
+
+<!-- ======================= sign-in / setup ======================= -->
+<div id="auth" class="auth hidden">
+  <div id="authBg" class="auth-bg"></div>
+  <div id="authDim" class="auth-dim"></div>
+  <div class="card auth-card">
+    <img class="auth-logo" src="/brand/logo-full.png" alt="Photo Slide Software">
+    <div class="auth-sub">Admin console</div>
+    <div id="driftWarn" class="banner warn hidden"></div>
+
+    <!-- setup step 1 -->
+    <form id="setupForm" class="hidden" autocomplete="off">
+      <div class="steps"><span class="on">1 Account</span><span>2 Two-factor</span><span>3 Recovery</span><span>4 PIN</span><span>5 Access</span></div>
+      <p><b>Welcome!</b> Create the admin account.</p>
+      <label>Setup code <input name="code" placeholder="XXXX-XXXX-XXXX" required autocomplete="off"></label>
+      <p class="small muted setup-hint">Shown at the end of the installer and saved in <code>data/SETUP-CODE.txt</code> on the server.
+        It stops anyone else on the network from claiming admin first. On the server you can also run <code>python -m app.cli setup-code</code>.</p>
+      <label>Admin username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="new-password" required></label>
+      <label>Repeat password <input name="password2" type="password" autocomplete="new-password" required></label>
+      <p class="small muted">At least 12 characters with upper and lower case letters and a number.</p>
+      <button class="primary" type="submit">Create admin</button>
+      <p class="error" data-err></p>
+    </form>
+
+    <form id="loginForm" class="hidden" autocomplete="on">
+      <label>Username<input name="username" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p class="error" data-err></p>
+    </form>
+
+    <form id="totpForm" class="hidden" autocomplete="off">
+      <p>Enter the 6-digit code from your authenticator app.</p>
+      <label><span id="totpLabel">Code</span><input name="code" autocomplete="one-time-code" required></label>
+      <button class="primary" type="submit">Verify</button>
+      <div class="row-links">
+        <button type="button" class="link" id="useRecovery">Use a recovery code instead</button>
+        <button type="button" class="link" data-cancel>Start over</button>
+      </div>
+      <p class="error" data-err></p>
+    </form>
+
+    <!-- setup step 2 / enrolment -->
+    <form id="enrollForm" class="hidden" autocomplete="off">
+      <div class="steps wiz-only"><span class="done">1 Account</span><span class="on">2 Two-factor</span><span>3 Recovery</span><span>4 PIN</span><span>5 Access</span></div>
+      <p><b>Set up two-factor authentication</b><br>Scan with Google Authenticator, Microsoft Authenticator, 1Password, etc.</p>
+      <div id="qr" class="qr"></div>
+      <p class="small">Can't scan? Enter this key: <code id="secret"></code></p>
+      <label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+      <button class="primary" type="submit">Turn on 2FA</button>
+      <button type="button" class="link" data-cancel>Start over</button>
+      <p class="error" data-err></p>
+    </form>
+
+    <!-- setup step 3: recovery codes -->
+    <div id="recoveryStep" class="hidden">
+      <div class="steps wiz-only"><span class="done">1 Account</span><span class="done">2 Two-factor</span><span class="on">3 Recovery</span><span>4 PIN</span><span>5 Access</span></div>
+      <p><b>Save your recovery codes</b><br><span class="small muted">Each one works once instead of a 2FA code, e.g. if your phone is lost or the server clock is wrong.
+        They are only shown now.</span></p>
+      <div id="recoveryCodes" class="codes"></div>
+      <div class="actions"><button type="button" id="copyCodes">Copy</button><button type="button" id="dlCodes">Download .txt</button></div>
+      <label class="check"><input type="checkbox" id="savedCodes"> I've saved these codes somewhere safe</label>
+      <button class="primary" id="recoveryNext" disabled>Continue</button>
+    </div>
+
+    <!-- setup step 4: PIN -->
+    <form id="pinStep" class="hidden" autocomplete="off">
+      <div class="steps"><span class="done">1 Account</span><span class="done">2 Two-factor</span><span class="done">3 Recovery</span><span class="on">4 PIN</span><span>5 Access</span></div>
+      <p><b>Slideshow PIN</b><br><span class="small muted">The ⚙ on the slideshow screen asks for this before allowing uploads and settings.</span></p>
+      <label>PIN (4-12 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+      <button class="primary" type="submit">Save PIN</button>
+      <button type="button" class="link" id="pinSkip">Skip for now</button>
+      <p class="error" data-err></p>
+    </form>
+
+    <!-- setup step 5: access -->
+    <form id="accessStep" class="hidden">
+      <div class="steps"><span class="done">1 Account</span><span class="done">2 Two-factor</span><span class="done">3 Recovery</span><span class="done">4 PIN</span><span class="on">5 Access</span></div>
+      <p><b>Who can watch the slideshow?</b></p>
+      <label>Allow this IP or range<input name="cidr" placeholder="192.168.1.0/24"></label>
+      <p class="small muted">Suggested: your current network. You can change this any time on the Firewall page.</p>
+      <button class="primary" type="submit">Finish</button>
+      <button type="button" class="link" id="accessSkip">Skip - I'll set it later</button>
+      <p class="error" data-err></p>
+    </form>
+  </div>
+</div>
+
+<!-- ======================= console ======================= -->
+<div id="app" class="hidden">
+  <header>
+    <div class="brand"><img src="/brand/mark-64.png" alt="" width="30" height="30"><span>PHOTO <b>SLIDE</b></span></div>
+    <nav id="nav">
+      <a data-view="dash" class="active">Dashboard</a>
+      <a data-view="firewall">Firewall</a>
+      <a data-view="sources">Sources</a>
+      <a data-view="photos">Photos</a>
+      <a data-view="show">Slideshow</a>
+      <a data-view="music">Music</a>
+      <a data-view="appearance">Appearance</a>
+      <a data-view="system">System</a>
+      <a data-view="log">Access log</a>
+      <a data-view="account">Account</a>
+    </nav>
+    <div class="who"><span id="who"></span> <button id="logout" class="ghost">Sign out</button></div>
+  </header>
+
+  <main>
+    <!-- Dashboard -->
+    <section data-view="dash">
+      <div id="dashWarn"></div>
+      <div class="grid stats" id="stats"></div>
+      <div class="card">
+        <h3>Open the slideshow</h3>
+        <p class="muted">On the iPad or TV browser open one of these. The device must be allowed on the Firewall page.</p>
+        <ul id="urls" class="urls"></ul>
+      </div>
+      <div class="card">
+        <h3>Devices recently blocked</h3>
+        <p class="muted">A device that was refused shows up here. Allow it with one click.</p>
+        <table class="tbl"><thead><tr><th>IP</th><th>Console</th><th>Attempts</th><th>Last seen</th><th></th></tr></thead><tbody id="blockedRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- Firewall -->
+    <section data-view="firewall" class="hidden">
+      <div class="grid two">
+        <div class="card">
+          <h3>Slideshow console <span class="muted small" id="fwSlidePort"></span></h3>
+          <label class="switch"><input type="checkbox" id="fwSlide"> <span>Only allow listed IPs (recommended)</span></label>
+          <p class="muted small">Off = any device that reaches the port can watch.</p>
+        </div>
+        <div class="card">
+          <h3>Admin console <span class="muted small" id="fwAdminPort"></span></h3>
+          <label class="switch"><input type="checkbox" id="fwAdmin"> <span>Only allow listed IPs</span></label>
+          <p class="muted small">Off = any IP can reach the sign-in page (still password + 2FA). Photo Slide won't let you turn this on, or delete a rule,
+            if it would lock out the IP you're using now. Locked out anyway? On the server: <code>python -m app.cli firewall admin off</code></p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add a rule</h3>
+        <form id="ruleForm" class="inline">
+          <select name="action"><option value="allow">Allow</option><option value="deny">Deny</option></select>
+          <select name="scope"><option value="slideshow">Slideshow</option><option value="admin">Admin</option><option value="both">Both consoles</option></select>
+          <input name="cidr" placeholder="192.168.1.50 or 192.168.1.0/24" required>
+          <input name="label" placeholder="Label (e.g. Living room TV)">
+          <button class="primary" type="submit">Add</button>
+        </form>
+        <p class="small muted" id="yourIp"></p>
+        <p class="error" id="ruleErr"></p>
+      </div>
+      <div class="card">
+        <table class="tbl"><thead><tr><th>Action</th><th>Applies to</th><th>IP / range</th><th>Label</th><th>On</th><th></th></tr></thead>
+          <tbody id="ruleRows"></tbody></table>
+        <p class="muted small">The server itself (its own IPs, shown as the locked "Host" rows) can always open both consoles, so it can never be locked out. Deny rules win over allow rules.
+          The operating-system firewall only needs to let the two ports through - check it on the System page.</p>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section data-view="sources" class="hidden">
+      <div class="card">
+        <h3 id="srcFormTitle">Add a share folder</h3>
+        <form id="srcForm" class="form-grid">
+          <input type="hidden" name="id">
+          <label>Name<input name="name" placeholder="Family NAS" required></label>
+          <label>Type
+            <select name="kind">
+              <option value="smb">SMB / Windows share (with username)</option>
+              <option value="local">Folder on this server (local, mounted, or UNC on Windows)</option>
+            </select></label>
+          <label class="wide">Path<input name="path" placeholder="\\nas\photos\family" required></label>
+          <label data-smb>Share username<input name="username" autocomplete="off" placeholder="nas-user or DOMAIN\user"></label>
+          <label data-smb>Share password<input name="password" type="password" autocomplete="new-password" placeholder="(stored encrypted)"></label>
+          <label>Contents
+            <select name="media"><option value="photos">Photos</option><option value="music">Music</option></select></label>
+          <label>Mode
+            <select name="mode">
+              <option value="import">Import - copy photos into Photo Slide's library</option>
+              <option value="live">Live - play straight from the share (no copy)</option>
+            </select></label>
+          <label>Rescan every (minutes, 0 = manual)<input name="scan_minutes" type="number" min="0" value="30"></label>
+          <label class="check"><input type="checkbox" name="recursive" checked> Include sub-folders</label>
+          <label class="check"><input type="checkbox" name="enabled" checked> Show in slideshow</label>
+          <div class="wide actions">
+            <button type="button" id="srcTest">Test connection</button>
+            <button class="primary" type="submit" id="srcSave">Save &amp; scan</button>
+            <button type="button" id="srcCancel" class="hidden ghost">Cancel edit</button>
+          </div>
+          <p class="wide small" id="srcMsg"></p>
+        </form>
+        <details class="small muted">
+          <summary>How are share passwords protected?</summary>
+          <ul>
+            <li>Sent only over this HTTPS console, encrypted in the database (Fernet: AES-128 + HMAC), and never sent back to any browser - edits show "(unchanged)".</li>
+            <li>The key is <code>data/secret.key</code> on the server. The installer locks the <code>data</code> folder to SYSTEM/Administrators (Windows) or your user (Linux, mode 700).</li>
+            <li>Anyone with admin/root on the server could still decrypt it, so use a <b>read-only NAS account</b> that can only see the photo folder.</li>
+          </ul>
+        </details>
+      </div>
+      <div class="card">
+        <table class="tbl"><thead><tr><th>Name</th><th>Path</th><th>Mode</th><th>Photos</th><th>Last scan</th><th></th></tr></thead>
+          <tbody id="srcRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- Photos -->
+    <section data-view="photos" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <button class="primary" id="uploadToggle">Upload photos or folders</button>
+          <select id="photoFilter"></select>
+          <select id="albumFilter"><option value="">All albums</option></select>
+          <span class="muted" id="photoCount"></span>
+        </div>
+        <div id="uploadPanel" class="upload-panel hidden"><div id="adminUploader"></div></div>
+        <div id="photoGrid" class="photo-grid"></div>
+        <div class="pager"><button id="pgPrev">&larr; Prev</button> <span id="pgInfo"></span> <button id="pgNext">Next &rarr;</button></div>
+      </div>
+    </section>
+
+    <!-- Music -->
+    <section data-view="music" class="hidden">
+      <div class="card">
+        <h3>Background music</h3>
+        <form id="musicForm" class="form-grid">
+          <label class="check"><input type="checkbox" name="on"> Play background music on the slideshow</label>
+          <label class="check"><input type="checkbox" name="shuffle"> Shuffle</label>
+          <label>Playlist<select name="playlist"></select></label>
+          <label>Volume <span id="mvolVal"></span><input type="range" name="volume" min="0" max="100"></label>
+          <label>Crossfade between songs (seconds)<input type="number" name="fade" min="0" max="10"></label>
+          <div class="wide actions"><button class="primary" type="submit">Save</button> <span id="musicMsg" class="muted"></span></div>
+        </form>
+        <p class="muted small">Browsers only start sound after one tap on the screen, so the slideshow shows "Tap to start music" once. On a TV, press OK.</p>
+      </div>
+      <div class="card">
+        <div class="toolbar"><button class="primary" id="musicUploadToggle">Upload songs or folders</button>
+          <span class="muted small">MP3, M4A/AAC, WAV play as-is; FLAC, OGG, OPUS, WMA, AIFF are converted once to AAC.</span></div>
+        <div id="musicUploadPanel" class="upload-panel hidden"><div id="musicUploader"></div></div>
+        <div class="toolbar">
+          <input id="trackSearch" placeholder="Search title, artist, album, folder" style="max-width:320px">
+          <select id="trackFilter"><option value="">All songs</option></select>
+          <span class="muted" id="trackCount"></span>
+        </div>
+        <div class="toolbar">
+          <select id="plTarget"></select><button id="plAdd">Add selected to playlist</button>
+          <button id="plRemove" class="hidden">Remove selected from this playlist</button>
+          <input id="plNewName" placeholder="New playlist name" style="max-width:220px"><button id="plNew">Create playlist</button>
+          <button id="plDelete" class="danger hidden">Delete this playlist</button>
+        </div>
+        <table class="tbl"><thead><tr><th><input type="checkbox" id="trkAll"></th><th>Title</th><th>Artist</th><th>Album / folder</th><th>Length</th><th></th></tr></thead>
+          <tbody id="trackRows"></tbody></table>
+        <audio id="trkPreview" controls class="hidden" style="width:100%;margin-top:10px"></audio>
+      </div>
+    </section>
+
+    <!-- Slideshow settings -->
+    <section data-view="show" class="hidden">
+      <div class="card">
+        <h3>Slideshow</h3>
+        <form id="showForm" class="form-grid">
+          <label>Layout<select name="layout">
+            <option value="single">One photo at a time</option>
+            <option value="tile">Tiles - grid, one tile changes at a time</option>
+            <option value="mix">Multi-mix - collage of 2-4 photos</option></select></label>
+          <label>Tile grid (Tiles layout)<select name="tile_grid"><option value="2x2">2 × 2</option><option value="3x2">3 × 2</option>
+            <option value="3x3">3 × 3</option><option value="4x3">4 × 3</option></select></label>
+          <label>Transition (one-at-a-time)<select name="transition"><option value="fade">Fade in / fade out</option><option value="slide">Slide</option>
+            <option value="kenburns">Ken Burns (slow zoom)</option><option value="none">None</option></select></label>
+          <label>Picture fit<select name="fit"><option value="contain">Center - whole photo</option><option value="cover">Fill - crop to fill</option>
+            <option value="stretch">Stretch to screen</option></select></label>
+          <label>Seconds per change<input name="interval_seconds" type="number" min="3" max="3600"></label>
+          <label>Clock colour<select name="clock_color"><option value="auto">Auto - adjusts to the photo</option>
+            <option value="white">Always white</option><option value="black">Always black</option></select></label>
+          <label>Settings pop-up opacity<input name="panel_opacity" type="range" min="0.3" max="1" step="0.05"></label>
+          <span></span>
+          <label class="check"><input type="checkbox" name="shuffle"> Shuffle</label>
+          <label class="check"><input type="checkbox" name="clock_backdrop"> Soft backdrop behind the clock</label>
+          <label class="check"><input type="checkbox" name="show_clock"> Show time on the slideshow</label>
+          <label class="check"><input type="checkbox" name="clock_24h"> 24-hour clock</label>
+          <label class="check"><input type="checkbox" name="show_date"> Show date under the clock</label>
+          <label class="check"><input type="checkbox" name="dual_clock"> Two clocks (e.g. home and family abroad)</label>
+          <label class="dual-f">Clock 1 label<input name="clock1_label" maxlength="12" placeholder="Home"></label>
+          <label class="dual-f">Clock 1 time zone<select name="clock1_tz" class="zone-sel"></select></label>
+          <label class="dual-f">Clock 2 label<input name="clock2_label" maxlength="12" placeholder="Abroad"></label>
+          <label class="dual-f">Clock 2 time zone<select name="clock2_tz" class="zone-sel"></select></label>
+          <label class="check"><input type="checkbox" name="show_caption"> Show photo date/name</label>
+          <label class="check"><input type="checkbox" name="include_uploads"> Include uploaded photos</label>
+          <label class="check"><input type="checkbox" name="show_splash"> Logo intro when the slideshow opens</label>
+          <div class="wide actions"><button class="primary" type="submit">Save</button> <span id="showMsg" class="muted"></span></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Camera RAW photos</h3>
+        <p class="muted small">.ARW, .CR2/.CR3, .NEF, .DNG, .RAF, .ORF, .RW2 and more are converted to JPG for the slideshow; the original RAW is never changed.
+          Changes apply to photos added from now on.</p>
+        <form id="rawForm" class="form-grid">
+          <label>Conversion<select name="raw_quality"><option value="fast">Fast - use the camera's built-in preview (recommended)</option>
+            <option value="best">Best - full RAW development (slower)</option></select></label>
+          <label>RAW + JPEG of the same shot<select name="raw_pairs"><option value="jpeg">Show the JPEG, skip the RAW</option>
+            <option value="raw">Show the RAW, skip the JPEG</option></select></label>
+          <div class="wide actions"><button class="primary" type="submit">Save</button> <span id="rawMsg" class="muted"></span></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Gear-menu PIN</h3>
+        <p class="muted">The ⚙ on the slideshow screen asks for this PIN before uploads or setting changes. <b id="pinState"></b></p>
+        <form id="pinForm" class="inline">
+          <input name="pin" type="password" inputmode="numeric" placeholder="4-12 digits" autocomplete="new-password">
+          <button class="primary" type="submit">Set PIN</button>
+          <button type="button" id="pinClear" class="ghost">Remove PIN</button>
+        </form>
+        <p class="small" id="pinMsg"></p>
+      </div>
+    </section>
+
+    <!-- Appearance -->
+    <section data-view="appearance" class="hidden">
+      <div class="card">
+        <h3>Sign-in page wallpaper</h3>
+        <div class="wall-preview" id="wallPreview"><div class="wall-dim" id="wallDim"></div><div class="wall-card">Sign in</div></div>
+        <div class="toolbar">
+          <label class="btn primary">Choose image<input type="file" id="wallFile" accept="image/*,.heic,.heif" hidden></label>
+          <button id="wallClear" class="ghost">Use default background</button>
+        </div>
+        <label>Darken wallpaper (keeps the form readable) <span id="dimVal"></span><input type="range" id="wallDimRange" min="0" max="90" step="5"></label>
+        <p class="muted small">Shown to anyone who opens the admin address, before sign-in - pick a picture you don't mind being seen.</p>
+      </div>
+    </section>
+
+    <!-- System -->
+    <section data-view="system" class="hidden">
+      <div class="card" id="updCard">
+        <h3>Updates</h3>
+        <div id="updInfo" class="kv"></div>
+        <div id="updNotes"></div>
+        <div class="actions">
+          <button id="updCheck">Check now</button>
+          <button id="updInstall" class="primary hidden">Install update</button>
+          <button id="updBack" class="hidden">Go back to stable</button>
+          <span class="small muted" id="updMsg"></span>
+        </div>
+        <pre id="updLog" class="log hidden"></pre>
+        <div class="inline small" style="margin:8px 0 4px">Update channel
+          <select id="updChannel"><option value="stable">Stable - only versions marked as tested</option><option value="testing">Testing - every new push</option></select>
+          <span class="muted small">Use Testing on test machines, Stable on the TV/home server.</span></div>
+        <div class="inline small" style="margin:8px 0 4px">Automatic daily check at
+          <select id="updHour"></select> <span class="muted">(server time; it only checks - installing always needs you)</span></div>
+        <details id="tokBox" class="small">
+          <summary>GitHub access for updates <span id="tokState" class="muted"></span></summary>
+          <p class="muted"><b>Not needed for the public repository.</b> Only if this server updates from a <b>private copy</b> (your own fork):
+            paste a <b>fine-grained token</b> with access to only that repository and <b>Contents: Read-only</b>
+            (GitHub → Settings → Developer settings → Fine-grained tokens). It is stored encrypted and never shown again.
+            If a saved token expires, updates from a public repository keep working without it.</p>
+          <form id="tokForm" class="inline">
+            <input name="token" type="password" placeholder="github_pat_…" autocomplete="off" required>
+            <button class="primary" type="submit">Save token</button>
+            <button type="button" id="tokClear" class="ghost">Remove</button>
+          </form>
+        </details>
+      </div>
+      <div class="card">
+        <h3>Backups</h3>
+        <p class="muted small">Every update first backs up the database, settings, encryption key, certificate and wallpaper (last 5 kept).
+          Your photos are never touched by an update. To keep a copy of the photo library too, back up the whole <code>data</code> folder.</p>
+        <div class="actions"><button id="bkNow">Back up now</button><span class="small muted" id="bkMsg"></span></div>
+        <table class="tbl"><thead><tr><th>Backup</th><th>Version</th><th>Size</th><th>Created</th><th></th></tr></thead><tbody id="bkRows"></tbody></table>
+        <p class="muted small">A backup contains the key that decrypts saved share passwords - store downloads safely.
+          Restore (with Photo Slide stopped): <code>python -m app.cli restore &lt;file&gt;</code></p>
+      </div>
+      <div class="card">
+        <h3>Clock &amp; 2FA</h3>
+        <div id="tzBanner"></div>
+        <div id="clockInfo"></div>
+        <div class="inline small" style="margin:6px 0 10px">Time zone
+          <select id="tzSelect"><option>Loading…</option></select>
+          <button id="tzApply">Change</button><span class="small muted" id="tzMsg"></span></div>
+        <div class="actions"><button id="resyncBtn">Resync clock now</button><span class="small muted" id="resyncMsg"></span></div>
+      </div>
+      <div class="card">
+        <h3>Operating-system firewall</h3>
+        <div id="fwInfo"></div>
+        <div class="actions"><button id="repairFw" class="hidden primary">Repair Windows Firewall rules</button><span class="small" id="repairMsg"></span></div>
+      </div>
+      <div class="card"><h3>Server</h3><div id="sysInfo" class="small"></div></div>
+      <div class="card">
+        <h3>Log</h3>
+        <div class="actions"><button id="logRefresh">Refresh</button><a class="btn" href="/api/system/log/download">Download full log</a>
+          <span class="small muted" id="logFile"></span></div>
+        <pre id="sysLog" class="log">Loading…</pre>
+      </div>
+    </section>
+
+    <!-- Access log -->
+    <section data-view="log" class="hidden">
+      <div class="card">
+        <table class="tbl"><thead><tr><th>Time</th><th>IP</th><th>Console</th><th>Event</th><th>Detail</th></tr></thead>
+          <tbody id="logRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- Account -->
+    <section data-view="account" class="hidden">
+      <div class="grid two">
+        <div class="card">
+          <h3>Change password</h3>
+          <form id="pwForm">
+            <label>Current password<input name="current" type="password" autocomplete="current-password" required></label>
+            <label>New password<input name="new" type="password" autocomplete="new-password" required minlength="12"></label>
+            <button class="primary" type="submit">Change password</button>
+            <p class="small" id="pwMsg"></p>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Recovery codes</h3>
+          <p><b id="recLeft"></b> unused codes left. Each works once instead of a 2FA code.</p>
+          <form id="recForm" class="inline">
+            <input name="code" inputmode="numeric" placeholder="Current 6-digit code" autocomplete="one-time-code" required>
+            <button type="submit">Make new codes</button>
+          </form>
+          <div id="newCodes"></div>
+          <p class="muted small">Lost phone and codes? On the server run <code>python -m app.cli reset-2fa</code>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- centered confirm / prompt dialog -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <input id="modalInput" class="hidden">
+    <div class="modal-actions"><button id="modalNo">No</button><button id="modalYes" class="primary">Yes</button></div>
+  </div>
+</div>
+
+<div id="watermark" class="watermark"><span id="wmText">Photo Slide</span><a id="wmUpdate" class="wm-badge hidden"></a></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/shared/uploader.js"></script>
+<script src="/static/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Files checked out on a Windows SERVER (git sparse-checkout, applied by install.ps1 and the updater).
+# Everything is included except development-only files and Linux files. Your development PC keeps the full repo.
+/*
+!/push.ps1
+!/CHANGELOG.md
+!/bugs/
+!/install.sh
+!/start.sh
+!/update.sh
+!/photoslide.service

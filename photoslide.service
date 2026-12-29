@@ -1,0 +1,22 @@
+[Unit]
+Description=PhotoSlide slideshow + admin console
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=__DIR__/.venv/bin/python -m app.main
+Restart=always
+RestartSec=5
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+# the whole app folder is writable so the built-in updater can git pull + pip install
+ReadWritePaths=__DIR__
+
+[Install]
+WantedBy=multi-user.target

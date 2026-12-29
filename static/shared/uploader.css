@@ -1,0 +1,57 @@
+/* Photo Slide shared uploader */
+.psu .hidden, .psu-modal.hidden { display: none !important; }
+.psu-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.psu-btn { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.15));
+  cursor: pointer; font-size: 15px; background: rgba(255,255,255,.05); color: inherit; }
+.psu-btn.primary { background: var(--accent, #ff7e1d); border-color: var(--accent, #ff7e1d); color: var(--accent-ink, #1a1007); font-weight: 600; }
+.psu-btn input { display: none; }
+.psu-album { flex: 1 1 200px; min-width: 160px; background: rgba(0,0,0,.3); color: inherit; border: 1px solid var(--line, rgba(255,255,255,.15));
+  border-radius: 8px; padding: 9px 11px; font-size: 14px; }
+.psu-drop { border: 2px dashed var(--line, rgba(255,255,255,.18)); border-radius: 14px; padding: 18px; text-align: center; line-height: 1.6; }
+.psu-drop.over { border-color: var(--accent, #ff7e1d); background: rgba(255,126,29,.08); }
+.psu-drop small { opacity: .7; }
+.psu-summary { margin-top: 12px; }
+.psu-line { font-size: 14px; font-weight: 500; }
+.psu-bar { height: 6px; background: var(--line, rgba(255,255,255,.15)); border-radius: 3px; overflow: hidden; margin: 8px 0; }
+.psu-bar > div { height: 100%; background: var(--accent, #ff7e1d); width: 0; transition: width .25s; }
+.psu-ctl { display: flex; gap: 8px; }
+.psu-ctl button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.15)); background: transparent; color: inherit; cursor: pointer; font-size: 13px; }
+.psu-list { margin-top: 8px; max-height: 300px; overflow-y: auto; font-size: 13px; }
+.psu-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; padding: 5px 2px;
+  border-bottom: 1px solid var(--line, rgba(255,255,255,.1)); align-items: center; }
+.psu-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.psu-a { opacity: .6; }
+.psu-st { text-align: right; opacity: .85; }
+.psu-row.done .psu-st { color: #6fdc8c; opacity: 1; }
+.psu-row.failed .psu-st { color: #ff8a8a; opacity: 1; white-space: normal; }
+.psu-row.uploading .psu-st, .psu-row.processing .psu-st { color: var(--accent, #ff7e1d); opacity: 1; }
+.psu-row.skipped .psu-st, .psu-row.cancelled .psu-st { opacity: .55; }
+
+.psu-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 300; background: rgba(0,0,0,.6); display: flex;
+  align-items: center; justify-content: center; padding: 16px; color: #e8eaee;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.psu-box { background: #171b21; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 20px 22px; width: 760px; width: min(760px, 100%);
+  max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.psu-box h3 { margin: 0 0 4px; }
+.psu-sub { color: #9aa3ad; margin: 0 0 14px; font-size: 14px; }
+.psu-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .psu-cmp { grid-template-columns: 1fr; } }
+.psu-cmp figure { margin: 0; }
+.psu-prev { aspect-ratio: 4 / 3; background: #0b0d10; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.psu-prev img { width: 100%; height: 100%; object-fit: contain; }
+.psu-noprev { color: #9aa3ad; font-size: 13px; padding: 10px; text-align: center; }
+.psu-cmp figcaption { font-size: 12px; color: #9aa3ad; margin-top: 6px; word-break: break-word; }
+.psu-rename { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; font-size: 13px; color: #9aa3ad; }
+.psu-name { background: #0f1216; color: #fff; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 9px 11px; font-size: 15px; }
+.psu-all { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+.psu-all input { width: 18px; height: 18px; accent-color: #ff7e1d; }
+.psu-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.psu-actions button { padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: #222833; color: #fff; cursor: pointer; font-size: 15px; }
+.psu-actions button.primary { background: #ff7e1d; border-color: #ff7e1d; color: #1a1007; font-weight: 600; }
+
+/* old browsers without CSS grid (iOS 9): simple stacked rows */
+.legacy .psu-row, .legacy .psu-cmp { display: block; }
+.legacy .psu-row > * { display: inline-block; margin-right: 10px; vertical-align: middle; }
+.legacy .psu-cmp > * { margin-bottom: 14px; }
+.legacy .psu-prev { height: 220px; }
+.legacy .psu-pick > *, .legacy .psu-ctl > * { margin: 0 10px 10px 0; }
